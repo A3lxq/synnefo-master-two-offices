@@ -126,15 +126,109 @@ def flag(n):
     return flag_for(SECRET, n)
 
 
+# Same Halcyon Dynamics house CSS as this box's Docker-hosted sibling
+# (ctf-orchestrator/boxes-src/master-two-offices/docker/frontdesk/static/style.css),
+# ported in verbatim. Served from its own route rather than Flask's
+# static/ folder since this whole app is one file with no templates --
+# a raw (non-f) string, so the CSS's own braces need no escaping.
+STYLE_CSS = r"""
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --border: #d7dbe0;
+  --text: #1f2733;
+  --text-muted: #5b6472;
+  --brand: #3b4f63;
+  --brand-dark: #2a3847;
+  --ok-bg: #e6f4ea; --ok-fg: #1e7a46;
+  --warn-bg: #fdf3dc; --warn-fg: #8a6100;
+  --err-bg: #fbe8e7; --err-fg: #a32f27;
+  --radius: 6px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+}
+a { color: var(--brand); text-decoration: none; }
+a:hover { text-decoration: underline; }
+header.site-header { background: var(--brand); color: #fff; padding: 14px 24px; }
+header.site-header .header-inner { max-width: 880px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+header.site-header .brand { font-weight: 700; font-size: 16px; color: #fff; letter-spacing: 0.2px; }
+header.site-header .brand::before {
+  content: ""; display: inline-block; width: 18px; height: 18px; margin-right: 8px;
+  border-radius: 4px; background: linear-gradient(135deg, #ffffff88, #ffffff22); vertical-align: -3px;
+}
+header.site-header .tag { font-size: 12px; color: #d8e1ea; margin-left: auto; }
+main { max-width: 880px; margin: 32px auto; padding: 0 24px; }
+h1 { font-size: 22px; margin: 0 0 6px; }
+h2 { font-size: 15px; margin: 24px 0 8px; }
+.meta { color: var(--text-muted); margin: 0 0 18px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 16px; }
+table.ops-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+table.ops-table th, table.ops-table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+table.ops-table th { color: var(--text-muted); font-weight: 600; background: #eef0f3; }
+table.ops-table tr:last-child td { border-bottom: none; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.pill-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.pill-warn { background: var(--warn-bg); color: var(--warn-fg); }
+.pill-err { background: var(--err-bg); color: var(--err-fg); }
+code { background: #eceff2; border-radius: 4px; padding: 2px 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+pre { background: #eceff2; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+ul.file-list, ul.link-list { list-style: none; margin: 0; padding: 0; }
+ul.file-list li, ul.link-list li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+ul.file-list li:last-child, ul.link-list li:last-child { border-bottom: none; }
+.desc { color: var(--text-muted); font-size: 13px; }
+
+/* Front Desk kiosk flourishes */
+.kiosk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+.kiosk-btn {
+  display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px 20px; text-align: left; transition: border-color .15s, box-shadow .15s;
+}
+.kiosk-btn:hover { border-color: var(--brand); box-shadow: 0 1px 6px rgba(0,0,0,0.06); text-decoration: none; }
+.kiosk-btn .kiosk-btn-title { display: block; font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.kiosk-btn .kiosk-btn-desc { display: block; font-size: 12.5px; color: var(--text-muted); }
+.visitor-note { background: var(--ok-bg); color: var(--ok-fg); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; margin-top: 18px; }
+form.staff-form label { display: block; font-size: 13px; color: var(--text-muted); margin: 10px 0 4px; }
+form.staff-form input { width: 100%; max-width: 280px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; font-size: 14px; }
+form.staff-form button {
+  margin-top: 14px; background: var(--brand); color: #fff; border: none; border-radius: 4px;
+  padding: 9px 18px; font-size: 14px; cursor: pointer;
+}
+form.staff-form button:hover { background: var(--brand-dark); }
+"""
+
+BASE_HEAD = '<meta charset="utf-8"><link rel="stylesheet" href="/style.css">'
+HEADER = ('<header class="site-header"><div class="header-inner">'
+          '<span class="brand">Halcyon Dynamics</span>'
+          '<span class="tag">Regional Branch — Front Desk</span></div></header>')
+
+
+@app.route("/style.css")
+def style_css():
+    return Response(STYLE_CSS, mimetype="text/css")
+
+
 @app.route("/")
 def index():
-    return f"""<!DOCTYPE html><html><head><title>Front Desk</title></head><body>
+    return f"""<!DOCTYPE html><html><head>{BASE_HEAD}<title>Front Desk — Halcyon Dynamics</title></head><body>
+    {HEADER}
+    <main>
     <!-- {flag(1)} -->
     <h1>Halcyon Regional Branch — Front Desk</h1>
-    <!-- staff login at /login, schedule importer at /import-schedule -->
-    <p>Everything your branch needs, in one portal. See
-    <a href="/final.enc">final.enc</a> — the last piece of this case file,
-    available from day one. You'll need more than this page to open it.</p>
+    <p class="meta">Everything your branch needs, in one portal.</p>
+    <div class="kiosk-grid">
+      <a class="kiosk-btn" href="/login"><span class="kiosk-btn-title">Staff Login</span><span class="kiosk-btn-desc">Branch staff portal access.</span></a>
+      <a class="kiosk-btn" href="/import-schedule"><span class="kiosk-btn-title">Import Shipment Schedule</span><span class="kiosk-btn-desc">Upload a schedule as XML.</span></a>
+      <a class="kiosk-btn" href="/final.enc"><span class="kiosk-btn-title">final.enc</span><span class="kiosk-btn-desc">The last piece of this case file — available from day one.</span></a>
+    </div>
+    <p class="visitor-note">You'll need more than this page to open final.enc.</p>
+    </main>
     </body></html>"""
 
 
@@ -145,26 +239,36 @@ def login():
         u = request.form.get("username", "")
         p = request.form.get("password", "")
         if u == "branch_staff" and p == "branch2024":
-            return f"<h2>Welcome back.</h2><p>{flag(2)}</p>"
+            return f"""<!DOCTYPE html><html><head>{BASE_HEAD}<title>Staff Login — Halcyon Dynamics</title></head><body>
+            {HEADER}
+            <main><h2>Welcome back.</h2><p class="visitor-note">{flag(2)}</p></main></body></html>"""
         error = "Invalid credentials."
-    return f"""<!DOCTYPE html><html><body>
+    error_html = f'<p class="pill pill-err">{error}</p>' if error else ""
+    return f"""<!DOCTYPE html><html><head>{BASE_HEAD}<title>Staff Login — Halcyon Dynamics</title></head><body>
+    {HEADER}
+    <main>
     <h2>Staff Login</h2>
-    <p style="color:red">{error}</p>
-    <form method="post">
-      Username: <input name="username"><br>
-      Password: <input name="password" type="password"><br>
+    {error_html}
+    <form class="staff-form" method="post">
+      <label for="username">Username</label>
+      <input id="username" name="username"><br>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password"><br>
       <button type="submit">Log in</button>
-    </form></body></html>"""
+    </form>
+    </main></body></html>"""
 
 
 @app.route("/import-schedule", methods=["GET", "POST"])
 def import_schedule():
     if request.method == "GET":
-        return """<!DOCTYPE html><html><body>
+        return f"""<!DOCTYPE html><html><head>{BASE_HEAD}<title>Import Shipment Schedule — Halcyon Dynamics</title></head><body>
+        {HEADER}
+        <main>
         <h2>Import Shipment Schedule (XML)</h2>
-        <p>POST raw XML as the request body, Content-Type: application/xml.
-        Example: &lt;schedule&gt;&lt;name&gt;Week 12&lt;/name&gt;&lt;/schedule&gt;</p>
-        </body></html>"""
+        <p class="meta">POST raw XML as the request body, Content-Type: application/xml.</p>
+        <pre>Example: &lt;schedule&gt;&lt;name&gt;Week 12&lt;/name&gt;&lt;/schedule&gt;</pre>
+        </main></body></html>"""
     parser = etree.XMLParser(resolve_entities=True, no_network=False, load_dtd=True)
     try:
         tree = etree.fromstring(request.data, parser)
