@@ -27,7 +27,7 @@ boot_one() {
     -cpu max -m 1536 -smp 2 \
     -drive file="$DISK",if=virtio,format=qcow2 \
     -drive file="$SEED",if=virtio,format=raw \
-    -netdev user,id=net0,hostfwd=tcp:127.0.0.1:${SSH_PORT}-:22${WEB_FWD:+,$WEB_FWD} \
+    -netdev passt,id=net0,path=/usr/bin/passt,tcp-ports=${SSH_PORT}:22${WEB_FWD:+,$WEB_FWD} \
     -device virtio-net-pci,netdev=net0,mac=52:54:00:aa:00:0$([ "$NAME" = frontdesk ] && echo 1 || echo 2) \
     $LINK_ARGS \
     -device virtio-net-pci,netdev=net1,mac="$MAC1" \
@@ -40,7 +40,7 @@ boot_one() {
 
 echo "== Starting frontdesk (internal-link listener) =="
 boot_one frontdesk frontdesk/disks/frontdesk.qcow2 frontdesk/seed/seed.img 2204 \
-  "hostfwd=tcp:127.0.0.1:8004-:5000" \
+  "tcp-ports=8004:5000" \
   "-netdev socket,id=net1,listen=127.0.0.1:${LINK_PORT}" \
   "52:54:00:aa:01:01"
 
