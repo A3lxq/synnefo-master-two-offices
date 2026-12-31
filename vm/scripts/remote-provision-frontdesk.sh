@@ -296,13 +296,19 @@ if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
 PYEOF
 
-echo "== Front Desk: systemd service =="
+echo "== Front Desk: svc account (runs the app -- the XXE alone must NOT hand over root) =="
+if ! id svc >/dev/null 2>&1; then
+  sudo useradd -m -s /usr/sbin/nologin svc
+fi
+
+echo "== Front Desk: systemd service (runs as svc, not root) =="
 sudo tee /etc/systemd/system/frontdesk-app.service >/dev/null <<EOF
 [Unit]
 Description=Front Desk Flask app
 After=network.target
 
 [Service]
+User=svc
 Environment=CTF_SECRET=$RELEASE_SECRET
 ExecStart=/opt/venv/bin/python3 /opt/app/app.py
 WorkingDirectory=/opt/app
@@ -311,6 +317,11 @@ Restart=always
 [Install]
 WantedBy=multi-user.target
 EOF
+# Unit files default to world-readable (644); lock this one down since
+# it carries CTF_SECRET in plaintext and svc (unprivileged, running
+# this same XXE-vulnerable app) must not be able to read it back off
+# disk either.
+sudo chmod 640 /etc/systemd/system/frontdesk-app.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now frontdesk-app.service
 

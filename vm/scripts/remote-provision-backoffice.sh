@@ -122,6 +122,12 @@ Restart=always
 [Install]
 WantedBy=multi-user.target
 EOF
+# Unit files default to world-readable (644) -- even with the app
+# already running as svc, that still lets svc (or anyone who reaches
+# this host) read CTF_SECRET straight off disk and compute every flag
+# offline, with no need to ever touch the pickle RCE this box is built
+# around.
+sudo chmod 640 /etc/systemd/system/backoffice-app.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now backoffice-app.service
 
